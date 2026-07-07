@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ manga_name }}</title>
+    <style>
+        body {
+            background: black;
+            color: white;
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+
+        img {
+            width: 100%;
+            max-width: 800px;
+            display: block;
+            margin: 0 auto 20px;
+        }
+
+        /* ✅ Style cho các nút */
+        .chapter-controls button {
+            background-color: #ff5722;   /* màu cam nổi bật */
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            margin: 5px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .chapter-controls button:hover {
+            background-color: #e64a19;   /* màu đậm hơn khi hover */
+        }
+
+        /* ✅ Style cho select */
+        .chapter-controls select {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 6px;
+            margin: 5px;
+        }
+
+        /* ✅ căn giữa block controls */
+        .chapter-controls {
+            margin: 15px 0;
+        }
+        /* ✅ Menu ẩn */
+        #hiddenMenu {
+            display: none; /* mặc định ẩn */
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30,30,30,0.9);
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        #hiddenMenu button {
+            background-color: #ff5722;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            margin: 5px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        #hiddenMenu button:hover {
+            background-color: #e64a19;
+        }
+    </style>
+</head>
+<body>
+    <h2>{{ manga_name }}</h2>
+
+    <div class="chapter-controls top">
+        {% if chapters %}
+        <select id="chapSelectTop" onchange="changeChap(this.value)">
+            {% for chap in chapters %}
+                <option value="{{ chap }}"
+                    {% if chap == current_chap %}selected{% endif %}>
+                    Chapter {{ chap }}
+                </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button onclick="prevChap()">⬅️ Chap trước</button>
+        <button onclick="continueReading()">📖 Đọc tiếp</button>
+        <button onclick="nextChap()">Chap kế ➡️</button>
+        <button onclick="goIndex()">🏠 Index</button>
+    </div>
+
+    <div id="resumeInfo"></div>
+    <div id="viewer"></div>
+    <!-- ✅ Menu ẩn -->
+    <div id="hiddenMenu">
+        {% if chapters %}
+        <select id="chapSelectBottom" onchange="changeChap(this.value)">
+            {% for chap in chapters %}
+                <option value="{{ chap }}"
+                    {% if chap == current_chap %}selected{% endif %}>
+                    Chapter {{ chap }}
+                </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button onclick="prevChap()">⬅️ Chap trước</button>
+        <button onclick="continueReading()">📖 Đọc tiếp</button>
+        <button onclick="nextChap()">Chap kế ➡️</button>
+        <button onclick="goIndex()">🏠 Index</button>
+    </div>
+    <div class="chapter-controls bottom">
+        {% if chapters %}
+        <select id="chapSelectBottom" onchange="changeChap(this.value)">
+            {% for chap in chapters %}
+                <option value="{{ chap }}"
+                    {% if chap == current_chap %}selected{% endif %}>
+                    Chapter {{ chap }}
+                </option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button onclick="prevChap()">⬅️ Chap trước</button>
+        <button onclick="continueReading()">📖 Đọc tiếp</button>
+        <button onclick="nextChap()">Chap kế ➡️</button>
+        <button onclick="goIndex()">🏠 Index</button>
+    </div>
+
+<script>
+function toggleMenu() {
+    const menu = document.getElementById("hiddenMenu");
+    menu.style.display = (menu.style.display === "none" || menu.style.display === "") 
+        ? "block" 
+        : "none";
+}
+
+// ✅ Desktop: double click
+document.addEventListener("dblclick", (e) => {
+    e.preventDefault(); // chặn zoom mặc định
+    toggleMenu();
+});
+
+// ✅ Mobile: double tap
+let lastTap = 0;
+document.addEventListener("touchend", (e) => {
+    const now = Date.now();
+    if (now - lastTap < 300) {
+        e.preventDefault(); // chặn zoom mặc định
+        toggleMenu();
+    }
+    lastTap = now;
+});
+
+
+const images = {{ images | tojson }};
+const mangaName = "{{ manga_name }}";
+const storageKey = `read_progress_${mangaName}`;
+
+function showResumeInfo() {
+    const data = localStorage.getItem(storageKey);
+    if (!data) return;
+    const progress = JSON.parse(data);
+    document.getElementById("resumeInfo").innerText =
+        `Last read: Chapter ${progress.chap || "Single"} (scroll saved)`;
+}
+showResumeInfo();
+
+function continueReading() {
+    const data = localStorage.getItem(storageKey);
+    if (!data) {
+        alert("Chưa có tiến trình đọc");
+        return;
+    }
+    const progress = JSON.parse(data);
+    const url = new URL(window.location.origin + "/manga/" + mangaName);
+    if (progress.chap) {
+        url.searchParams.set("chap", progress.chap);
+    }
+    window.location.href = url.toString();
+}
+
+// ✅ lưu vị trí
+function saveProgress() {
+    const data = {
+        chap: new URL(window.location.href).searchParams.get("chap"),
+        scroll: window.scrollY
+    };
+    localStorage.setItem(storageKey, JSON.stringify(data));
+}
+window.addEventListener("scroll", saveProgress);
+
+// ✅ đổi chapter (đồng bộ cả 2 select)
+function changeChap(value) {
+    document.getElementById("chapSelectTop").value = value;
+    document.getElementById("chapSelectBottom").value = value;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("chap", value);
+    window.location.href = url.toString();
+}
+
+// ✅ restore scroll
+function restoreProgress() {
+    const data = localStorage.getItem(storageKey);
+    if (!data) return;
+    const progress = JSON.parse(data);
+    const currentChap = new URL(window.location.href).searchParams.get("chap");
+    if (progress.chap === currentChap) {
+        setTimeout(() => {
+            window.scrollTo(0, progress.scroll);
+        }, 500);
+    }
+}
+restoreProgress();
+let index = 0;          // ảnh đang hiển thị
+let preloadIndex = 0;   // ảnh đang preload
+const MAX_PRELOAD = 3;  // tối đa 3 ảnh preload
+
+const container = document.getElementById("viewer");
+
+// ✅ Load 1 ảnh vào DOM, chỉ khi ảnh load xong mới trigger preload
+function loadOneImage() {
+    if (index >= images.length) return;
+
+    const img = document.createElement("img");
+    img.src = `/image/${images[index]}`;
+    img.loading = "lazy";
+
+    // khi ảnh load xong thì bắt đầu preload
+    img.onload = () => {
+        preloadImages();
+    };
+
+    container.appendChild(img);
+    index++;
+}
+
+// ✅ Preload ảnh kế tiếp (không hiển thị), tối đa 3 ảnh
+function preloadImages() {
+    let target = Math.min(index + MAX_PRELOAD, images.length);
+
+    if (preloadIndex < target) {
+        const img = new Image();
+        img.src = `/image/${images[preloadIndex]}`;
+
+        img.onload = () => {
+            preloadIndex++;
+            // sau khi preload xong thì tiếp tục preload ảnh kế tiếp
+            preloadImages();
+        };
+    }
+}
+
+// ✅ Load lần đầu
+loadOneImage();
+
+// ✅ Scroll để load thêm ảnh
+window.addEventListener("scroll", () => {
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 300) {
+        loadOneImage();
+    }
+});
+
+// ✅ IntersectionObserver để load thêm khi chạm sentinel
+const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) {
+        loadOneImage();
+    }
+});
+const sentinel = document.createElement("div");
+document.body.appendChild(sentinel);
+observer.observe(sentinel);
+
+function prevChap() {
+    const selectTop = document.getElementById("chapSelectTop");
+    const selectBottom = document.getElementById("chapSelectBottom");
+    let current = parseInt(selectTop.value);
+
+    // tìm chap trước
+    if (current > 1) {
+        let prev = current - 1;
+        changeChap(prev);
+    } else {
+        alert("Đang ở chap đầu tiên");
+    }
+}
+
+function nextChap() {
+    const selectTop = document.getElementById("chapSelectTop");
+    const selectBottom = document.getElementById("chapSelectBottom");
+    let current = parseInt(selectTop.value);
+
+    // tìm chap kế
+    let maxChap = parseInt(selectTop.options[selectTop.options.length - 1].value);
+    if (current < maxChap) {
+        let next = current + 1;
+        changeChap(next);
+    } else {
+        alert("Đang ở chap cuối cùng");
+    }
+}
+
+function goIndex() {
+    window.location.href = "/";
+}
+
+</script>
+
+</body>
+</html>

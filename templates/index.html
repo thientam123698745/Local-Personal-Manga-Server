@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manga Library</title>
+
+    <style>
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #1a1a1a;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .cover {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            background: #333;
+        }
+
+        .title {
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        a {
+            text-decoration: none;
+            color: white;
+        }
+        /* Sidebar */
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            overflow-y: auto;
+            background: #111;
+            padding: 10px;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 180px);
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ✅ SIDEBAR -->
+        <div class="sidebar">
+            {% include "sidebar.html" %}
+        </div>
+
+        <!-- ✅ CONTENT -->
+        <div class="content">
+
+            <!-- ✅ HEADER -->
+            <h1>Manga Library</h1>
+
+            <label>
+                <input type="checkbox" id="skip_existing" checked>
+                Skip existing thumbnails
+            </label>
+
+            <button onclick="startScan()">Scan Manga</button>
+            <div id="status"></div>
+                <script>
+                // ✅ bấm nút scan
+                let scanInterval = null;
+
+                function startScan() {
+                    const skip = document.getElementById("skip_existing").checked;
+
+                    // ✅ lấy path hiện tại từ URL
+                    const params = new URLSearchParams(window.location.search);
+                    const path = params.get("path") || "";
+
+                    fetch('/scan', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            skip_existing: skip,
+                            path: path   // ✅ TRUYỀN PATH
+                        })
+                    });
+
+                    clearInterval(scanInterval);
+                    scanInterval = setInterval(updateStatus, 1000);
+                }
+
+                // ✅ update status
+                function updateStatus() {
+                    fetch('/scan_status')
+                    .then(res => {
+                        if (!res.ok) throw new Error("API error: " + res.status);
+                        return res.json();
+                    })
+                    .then(data => {
+
+                        if (data.status === "scanning") {
+                            document.getElementById("status").innerText =
+                                `Scanning: ${data.current}/${data.total}`;
+                        }
+                        else if (data.status === "done") {
+                            document.getElementById("status").innerText = "✅ Done";
+                            clearInterval(scanInterval);
+                        }
+                        else {
+                            document.getElementById("status").innerText = "Idle";
+                        }
+
+                    })
+                    .catch(err => {
+                        console.error("Scan status error:", err);
+                    });
+                }
+
+
+                // ✅ poll mỗi 1s
+                // ✅ gọi 1 lần khi load trang
+                window.addEventListener("load", () => {
+                    updateStatus();
+                });
+                </script>
+                <script>
+                function refreshTree() {
+                    fetch("/refresh_tree", { method: "POST" })
+                        .then(res => res.json())
+                        .then(data => {
+                            console.log(data.message);
+                            // Polling để kiểm tra khi nào rebuild xong
+                            let interval = setInterval(() => {
+                                fetch("/refresh_status")
+                                    .then(res => res.json())
+                                    .then(status => {
+                                        if (status.done) {
+                                            clearInterval(interval);
+                                            location.reload(); // reload lại trang khi rebuild xong
+                                        }
+                                    });
+                            }, 2000);
+                        });
+                }
+                </script>
+
+                <button onclick="refreshTree()">Refresh Tree</button>
+            <!-- ✅ GRID -->
+            <div class="grid">
+                {% for m in mangas %}
+                    <a href="/manga/{{ m.path }}">
+                        <div class="card">
+
+                            {% if m.thumb %}
+                                <img class="cover" src="{{ m.thumb }}" loading="lazy">
+                            {% else %}
+                                <div class="cover"></div>
+                            {% endif %}
+
+                            <div class="title">{{ m.name }}</div>
+
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>

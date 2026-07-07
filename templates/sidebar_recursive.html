@@ -1,0 +1,13 @@
+<li>
+    <a href="/?path={{ child.path }}">
+        {{ child.name }}
+    </a>
+
+    {% if child.children %}
+        <ul>
+            {% for child in child.children %}
+                {% include "sidebar_recursive.html" %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+</li>
