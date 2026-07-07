@@ -28,3 +28,4 @@ This project is a **Local Manga Reader Server** built with **Python, HTML, and J
 Demo Manga Server
 <img width="1564" height="817" alt="image" src="https://github.com/user-attachments/assets/2b835318-3934-4fa6-8218-f5bd43557986" />
 <img width="1568" height="822" alt="image" src="https://github.com/user-attachments/assets/365327fc-4cfc-4e84-bc68-76124bc7b53a" />
+<img width="1540" height="818" alt="image" src="https://github.com/user-attachments/assets/4babcce1-5932-4d0b-b644-2c6e5c0fd392" />
