@@ -24,3 +24,7 @@ This project is a **Local Manga Reader Server** built with **Python, HTML, and J
    git clone https://github.com/thientam123698745/Local-Personal-Manga-Server.git
    cd Local-Personal-Manga-Server
    py app.py
+---
+Demo Manga Server
+<img width="1564" height="817" alt="image" src="https://github.com/user-attachments/assets/2b835318-3934-4fa6-8218-f5bd43557986" />
+<img width="1568" height="822" alt="image" src="https://github.com/user-attachments/assets/365327fc-4cfc-4e84-bc68-76124bc7b53a" />
